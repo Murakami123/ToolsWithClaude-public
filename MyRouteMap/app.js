@@ -46,6 +46,7 @@ function showMsg(text, type = '') {
 }
 
 function start() {
+  registerServiceWorker();
   const gKey = window.MYROUTEMAP_API_KEY;
   if (!gKey || gKey.indexOf('AIza') !== 0) {
     showMsg('Google のAPIキーが設定されていません（config.js を確認してください）。', 'error');
@@ -83,6 +84,7 @@ async function init() {
     mapTypeControl: false, streetViewControl: false, fullscreenControl: true,
   });
   setupMyLocation();
+  setupFullscreen();
   $('#detailsClose').onclick = closeDetails;
 
   if (CFG.MOCK) $('#mockBanner').hidden = false;
@@ -293,7 +295,7 @@ function makePoint(data = {}) {
   li.querySelector('.del').onclick = () => removePoint(p);
   li.querySelector('.info').onclick = () => openDetails(p);
   setupDrag(li.querySelector('.rail'), p);
-  setupMouseHover(li, () => [-1, points.indexOf(p)]);
+  setupMouseHover(li, () => pointHoverTarget(points.indexOf(p)));
   return p;
 }
 
@@ -672,7 +674,7 @@ function setupKeyDialog() {
     dlg.close();
     showMsg('この端末に保存した NAVITIME のキーを消しました。');
   };
-  // 右上の「電車ルート残り」を押すと、キーを入れ直せる（config.js にキーがあるパソコンでは出さない）
+  // 「このルートのURLを保存」の下の「電車ルート残り」を押すと、キーを入れ直せる（config.js にキーがあるパソコンでは出さない）
   $('#quota').onclick = () => { if (!configNavKey()) openKeyDialog(); };
   if (!CFG.MOCK && !navKey()) openKeyDialog();
 }
@@ -702,7 +704,7 @@ function showQuota(q, fromMemory) {
   el.title = fromMemory
     ? 'このブラウザで最後に電車ルートを調べたときの残り回数です。ほかの端末や人が使った分は入っていません。'
     : 'NAVITIME（電車ルート）の今月の残り回数';
-  el.style.background = q.remain < 50 ? '#d93025' : '';
+  el.classList.toggle('low', q.remain < 50);
 }
 
 function loadQuota() {
@@ -805,7 +807,8 @@ function sectionRow(s, n) {
     selected = selected === s.index ? -1 : s.index;
     renderList();
     applyHighlight(true);
-    if (selected >= 0 && window.matchMedia('(max-width: 800px)').matches) {
+    // 地図が一覧の上にある並び（スマホの縦向き）のときだけ、地図まで戻す
+    if (selected >= 0 && getComputedStyle($('.layout')).flexDirection === 'column-reverse') {
       $('.mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
@@ -814,7 +817,7 @@ function sectionRow(s, n) {
   return li;
 }
 
-// マウスを乗せる／スマホで長押し → 区間なら線と両端の番号、地点ならその番号を強調。
+// マウスを乗せる／スマホで長押し → 区間なら線と両端の番号、地点ならその地点から次の地点までを強調（pointHoverTarget）。
 // 行と行の間を通るときにいったん戻らないよう、離れたときは少し待ってから消す
 // （②→区間→③と動かしても、②は1回大きくなって1回小さくなるだけ）。
 let hoverOffTimer = null;
@@ -836,7 +839,7 @@ function setupTouchHover() {
     if (!li) return null;
     if (li.classList.contains('section')) return [li._sec, -1];
     const k = points.findIndex((q) => q.li === li);
-    return k >= 0 ? [-1, k] : null;
+    return k >= 0 ? pointHoverTarget(k) : null;
   };
   const stop = () => { clearTimeout(timer); timer = null; };
   list.addEventListener('touchstart', (e) => {
@@ -878,6 +881,13 @@ function setupTouchHover() {
   list.addEventListener('click', (e) => {
     if (Date.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); }
   }, true);
+}
+
+// 地点に乗せた／長押ししたときは、その地点から次の地点までの区間を強調する（地点・線・次の地点）。
+// 最後の地点（目的地）だけは、1つ前の地点からの区間。地点が1つだけのときは、その地点だけ
+function pointHoverTarget(k) {
+  if (points.length < 2) return [-1, k];
+  return [Math.min(k, points.length - 2), -1];
 }
 
 function pointHot(k) {
@@ -1034,6 +1044,50 @@ const myLoc = {
   on: false, watchId: null, btn: null, marker: null, circle: null, el: null, cone: null,
   pos: null, heading: null, rot: 0, sensorAt: 0, centered: false, raf: 0, orientEvent: '',
 };
+
+// 「全画面」ボタン（地図の左上）。ブラウザで開いたときでも、アドレスバーや一番上の時刻・電池の表示を消せる。
+// ホーム画面から全画面で開いているとき・全画面にできないブラウザ（iPhone など）では出さない
+function setupFullscreen() {
+  const d = document;
+  const can = d.fullscreenEnabled || d.webkitFullscreenEnabled;
+  if (!can) return;
+  const btn = d.createElement('button');
+  btn.type = 'button';
+  btn.className = 'fs-btn';
+  const fsEl = () => d.fullscreenElement || d.webkitFullscreenElement;
+  const update = () => {
+    const on = !!fsEl();
+    // 全画面のアプリとして開いている（自分で全画面にしたのではない）ときは隠す
+    btn.hidden = !on && window.matchMedia('(display-mode: fullscreen)').matches;
+    btn.textContent = on ? '全画面を解除' : '⛶ 全画面';
+    btn.title = on ? '全画面をやめる' : 'アドレスバーなどを隠して、画面いっぱいに表示する';
+  };
+  btn.onclick = async () => {
+    try {
+      if (fsEl()) await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else {
+        const el = d.documentElement;
+        await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+      }
+    } catch (e) {
+      console.error(e);
+      showMsg('全画面にできませんでした：' + errText(e), 'error');
+    }
+  };
+  d.addEventListener('fullscreenchange', update);
+  d.addEventListener('webkitfullscreenchange', update);
+  window.matchMedia('(display-mode: fullscreen)').addEventListener('change', update);
+  update();
+  map.controls[google.maps.ControlPosition.TOP_LEFT].push(btn);
+}
+
+// ホーム画面に追加できるようにする（sw.js。ルート検索の通信はキャッシュしない）
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('service worker を登録できませんでした', e));
+  });
+}
 
 function setupMyLocation() {
   const btn = document.createElement('button');

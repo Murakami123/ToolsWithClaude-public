@@ -1,15 +1,15 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { background: #fff; }
+/* 画面の高さいっぱい。ノッチ・パンチホール・ナビゲーションバーの分はよける（viewport-fit=cover と組） */
+body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; color: #202124; background: #fff; }
 button { font: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #1a73e8; color: #fff; }
-.topbar h1 { font-size: 1.1rem; margin: 0; }
-.quota { font-size: 0.85rem; background: rgba(255,255,255,.18); padding: 2px 8px; border-radius: 12px; white-space: nowrap; }
 .mock { background: #fef7e0; color: #8a5a00; font-size: .85rem; padding: 4px 12px; border-bottom: 1px solid #f3d27a; }
 
-.layout { display: flex; height: calc(100% - 40px); }
+.layout { display: flex; flex: 1; min-height: 0; }
 .panel { width: 420px; max-width: 100%; overflow-y: auto; padding: 12px 14px 24px; border-right: 1px solid #ddd; }
 .mapwrap { flex: 1; position: relative; }
 #map { position: absolute; inset: 0; }
@@ -123,6 +123,13 @@ button { font: inherit; cursor: pointer; }
 .save { width: 100%; margin-top: 8px; padding: 9px; border: 1px solid #1a73e8; color: #1a73e8; background: #fff; border-radius: 8px; font-weight: bold; }
 .save:hover { background: #e8f0fe; }
 .foot { font-size: .75rem; color: #80868b; margin-top: 16px; }
+/* 電車ルート（NAVITIME）の残り回数。押すとキーを入れ直せる */
+.quota { font-size: .8rem; color: #5f6368; margin-top: 8px; text-align: left; }
+.quota.low { color: #d93025; font-weight: bold; }
+
+/* 地図の左上の「全画面」ボタン */
+.fs-btn { margin: 10px 0 0 10px; padding: 6px 10px; border: none; border-radius: 2px; background: #fff; color: #444; font-size: .8rem; box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap; }
+.fs-btn:hover { color: #1a73e8; }
 
 /* 地図の番号マーカー */
 .marker-num { width: 28px; height: 28px; border-radius: 50%; background: #1a73e8; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); font-weight: bold; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; transform-origin: center bottom; }
@@ -159,9 +166,28 @@ button { font: inherit; cursor: pointer; }
 .keydel { margin-right: auto; color: #d93025; }
 
 @media (max-width: 800px) {
-  .layout { flex-direction: column-reverse; height: auto; }
+  body { height: auto; min-height: 100%; }
+  .layout { flex-direction: column-reverse; flex: none; }
   .panel { width: 100%; border-right: none; overflow: visible; }
   .mapwrap { height: 50vh; flex: none; }
   .del, .info { opacity: 1; }
   .section, .point .pbox { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+
+/* スマホの横向き（高さが狭い）：地図を右、一覧を左に並べて、地図を画面の高さいっぱいに使う。一覧は左だけでスクロール */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { height: 100%; }
+  .layout { flex-direction: row; flex: 1; }
+  .panel { width: min(360px, 42vw); overflow-y: auto; border-right: 1px solid #ddd; padding: 6px 8px 12px; }
+  .mapwrap { height: auto; flex: 1; }
+  .urlbar { gap: 6px; }
+  #urlInput { padding: 7px 10px; height: calc(.9rem * 1.4 + 16px); }
+  .go { padding: 7px 10px; }
+  .depart { margin-top: 4px; }
+  .msg { margin: 4px 0 2px; }
+  .list { margin-top: 4px; }
+  .ptext { padding: 7px 10px; }
+  .section { min-height: 44px; }
+  .total { margin-top: 8px; padding: 8px 10px; }
+  .details { top: 6px; bottom: 6px; left: 6px; }
 }

@@ -2,16 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>MyRouteMap</title>
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <h1>MyRouteMap</h1>
-  <div class="quota" id="quota" title="NAVITIME（電車ルート）の今月の残り回数">電車ルート残り：—</div>
-</header>
 <div id="mockBanner" class="mock" hidden>テストモード：電車ルートは本物ではありません（API を使いません）</div>
 
 <div class="layout">
@@ -40,6 +41,7 @@
 
     <div id="total" class="total"></div>
     <button id="btnSave" class="save">このルートのURLを保存</button>
+    <div class="quota" id="quota" title="NAVITIME（電車ルート）の今月の残り回数">電車ルート残り：—</div>
 
     <p class="foot">
       電車ルート：NAVITIME（RapidAPI）／地図・徒歩ルート・地名：Google<br>
