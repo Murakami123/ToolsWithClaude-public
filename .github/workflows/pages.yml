@@ -1,5 +1,7 @@
 # main に push されたら、GitHub Pages に公開する
 # Google のキーはリポジトリに入れず、Settings → Secrets の MYROUTEMAP_API_KEY から config.js を作る
+# 「作る（build）」と「公開する（deploy）」のジョブを分けている。同じジョブで続けて行うと、
+# アップロードした直後のファイルが見つからず「No artifacts named "github-pages"」で失敗することがあるため
 name: GitHub Pages に公開
 on:
   push:
@@ -13,11 +15,8 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - name: MyRouteMap の config.js を作る
@@ -30,5 +29,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
