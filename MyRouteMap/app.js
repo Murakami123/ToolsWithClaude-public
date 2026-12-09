@@ -18,7 +18,7 @@ const CFG = {
   WALK_ONLY_MIN: 15,
   MAP_ID: window.MYROUTEMAP_MAP_ID || 'DEMO_MAP_ID',
   MAX_POINTS: 20,
-  CENTER: { lat: 35.4537, lng: 139.6381 },
+  CENTER: { lat: 35.6852, lng: 139.7528 }, // 開いたときの地図の中心（皇居）
   MOCK: /[?&]mock=1\b/.test(location.search),
   LONG_PRESS_MS: 350,
 };
@@ -530,6 +530,9 @@ function navParams(from, to) {
     start: from.lat.toFixed(6) + ',' + from.lng.toFixed(6),
     goal: to.lat.toFixed(6) + ',' + to.lng.toFixed(6),
     start_time: t.length === 16 ? t + ':00' : t,
+    // 乗り換えが少ない順の1本目を使う（指定しないと time_optimized＝到着が早い順）。
+    // shape_transit も同じ並び順にして、線路の形が同じルートのものになるようにする
+    order: 'transit',
   };
 }
 
@@ -568,7 +571,8 @@ async function navitimeFetch(path, params) {
 
 async function navitimeRoute(from, to) {
   const base = navParams(from, to);
-  const data = await navitimeFetch('route_transit', { ...base, limit: '1', shape: 'true' });
+  // limit=1 だと並び替える前の1本が返る（試して確認）ので、5本もらって並び替えた1本目を使う。何本もらっても NAVITIME 1回分
+  const data = await navitimeFetch('route_transit', { ...base, limit: '5', shape: 'true' });
   const item = data.items && data.items[0];
   if (!item) throw new Error('電車ルートが見つかりませんでした');
   const moves = (item.sections || []).filter((s) => s.type === 'move');
