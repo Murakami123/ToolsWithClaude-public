@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyRouteMap</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <h1>MyRouteMap</h1>
+  <div class="quota" id="quota" title="NAVITIME（電車ルート）の今月の残り回数">電車ルート残り：—</div>
+</header>
+<div id="mockBanner" class="mock" hidden>テストモード：電車ルートは本物ではありません（API を使いません）</div>
+
+<div class="layout">
+  <aside class="panel">
+    <div class="urlbar">
+      <div class="urlwrap">
+        <textarea id="urlInput" rows="1" wrap="off" placeholder="経路のURLか地名を貼り付け" spellcheck="false"></textarea>
+        <div id="savedList" class="saved" hidden></div>
+      </div>
+      <button id="btnGo" class="go">ルート表示</button>
+    </div>
+    <div class="depart">
+      <span class="clock">🕒</span>
+      <select id="departMode">
+        <option value="now">すぐに出発</option>
+        <option value="at">出発時刻を指定</option>
+      </select>
+      <input type="datetime-local" id="departAt" hidden>
+    </div>
+    <div id="msg" class="msg" role="status"></div>
+
+    <ul id="list" class="list"></ul>
+
+    <button id="btnAdd" class="add">＋ 目的地を追加</button>
+
+
+    <div id="total" class="total"></div>
+    <button id="btnSave" class="save">このルートのURLを保存</button>
+
+    <p class="foot">
+      電車ルート：NAVITIME（RapidAPI）／地図・徒歩ルート・地名：Google<br>
+      所要時間は目安です。実際の乗換は「経路」ボタンから Google マップで確認してください。
+    </p>
+  </aside>
+
+  <main class="mapwrap">
+    <section id="details" class="details" hidden>
+      <button id="detailsClose" class="d-close" title="閉じる" aria-label="閉じる">✕</button>
+      <div id="detailsBody"></div>
+    </section>
+    <div id="map"></div>
+  </main>
+</div>
+
+<dialog id="keyDialog" class="keydlg">
+  <h2>電車ルートのキー</h2>
+  <p>電車ルート（NAVITIME）を調べるには、RapidAPI のキーが要ります。この端末では最初の1回だけ貼ってください。</p>
+  <ol>
+    <li><a href="https://rapidapi.com/developer/apps" target="_blank" rel="noopener">RapidAPI の Apps のページ</a>を開く（ログインが必要）</li>
+    <li>使っているアプリ →「Authorization」を開く</li>
+    <li>「X-RapidAPI-Key」の値をコピーして、下に貼る</li>
+  </ol>
+  <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="ここに貼り付け">
+  <div id="keyErr" class="keyerr" role="alert"></div>
+  <p class="keynote">キーはこの端末のブラウザにだけ保存されます。電車ルートを調べるときに RapidAPI に送るだけで、ほかには送りません。</p>
+  <div class="keybtns">
+    <button type="button" id="keyDelete" class="keydel">保存したキーを消す</button>
+    <button type="button" id="keyLater" class="keylater">あとで</button>
+    <button type="button" id="keySave" class="go">保存</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

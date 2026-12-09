@@ -1,0 +1,2 @@
+# キーが入る設定ファイル（公開時に GitHub Actions が Secrets から作る）
+config.js
